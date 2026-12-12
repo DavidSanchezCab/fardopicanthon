@@ -60,7 +60,9 @@ export async function exigirSesion() {
   return new Promise(() => {});
 }
 
-export const foto = (p, props) => h('img', { src: p.image_url, alt: p.name, width: 900, height: 900, ...props });
+// La BDD guarda "/images/x.jpeg": se usa relativa para que ande aunque web/ no sea la raíz del sitio.
+const rutaFoto = (url) => url.replace(/^\/images\//, 'images/');
+export const foto = (p, props) => h('img', { src: rutaFoto(p.image_url), alt: p.name, width: 900, height: 900, ...props });
 
 const ESTADOS = { pendiente: 'Pendiente de pago', pagada: 'Pagada', no_pagada: 'No pagada' };
 export function tarjetaPedido(o, cliente, ...extra) {
