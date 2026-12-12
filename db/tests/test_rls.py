@@ -42,6 +42,15 @@ check("A: carrito qty>stock rechazado", lambda: q("select api.cart_set(%s,%s)", 
 q("select api.cart_set(%s,2)", pid)
 check("A: total carrito sin cupon", lambda: q("select subtotal,total from api.cart_total()")[0][0] == q("select 2*price from api.products where id=%s", pid)[0][0])
 check("A: cupon invalido", lambda: q("select * from api.cart_total('XXX')"), "CUPON_INVALIDO")
+import time
+def brute():
+    t=time.time()
+    for _ in range(3):
+        cn.execute("savepoint b")
+        try: q("select * from api.cart_total('ADIVINA')")
+        except Exception: cn.execute("rollback to savepoint b")
+    return time.time()-t >= 3
+check("A: fuerza bruta de cupones limitada (>=1s por intento)", brute)
 check("A: cupon 10% valido", lambda: q("select discount_percent from api.cart_total('bienvenido10')")[0][0] == 10)
 check("A: checkout sin direccion", lambda: q("select api.checkout()"), "FALTA_DIRECCION")
 q("select api.set_profile('Ana','Calle 123')")

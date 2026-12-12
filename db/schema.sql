@@ -199,16 +199,23 @@ create view api.audit_log with (security_invoker = true) as
 -- helper interno (no expuesto): valida cupon para un usuario y devuelve su porcentaje
 create function sales.coupon_percent(p_code text, p_user uuid) returns int
 language plpgsql set search_path = '' as $$
-declare c catalog.coupons; v_code text := upper(trim(coalesce(p_code, '')));
+declare c catalog.coupons; v_code text := upper(trim(coalesce(p_code, ''))); v_err text;
 begin
   if v_code = '' then return 0; end if;
   select * into c from catalog.coupons where code = v_code for update;
-  if not found then raise exception 'CUPON_INVALIDO'; end if;
-  if c.expires_at is not null and c.expires_at < now() then raise exception 'CUPON_VENCIDO'; end if;
-  if c.max_uses is not null and (select count(*) from sales.orders where coupon_code = v_code) >= c.max_uses
-    then raise exception 'CUPON_AGOTADO'; end if;
-  if exists (select 1 from sales.orders where coupon_code = v_code and user_id = p_user)
-    then raise exception 'CUPON_YA_USADO'; end if;
+  if not found then v_err := 'CUPON_INVALIDO';
+  elsif c.expires_at is not null and c.expires_at < now() then v_err := 'CUPON_VENCIDO';
+  elsif c.max_uses is not null and (select count(*) from sales.orders where coupon_code = v_code) >= c.max_uses
+    then v_err := 'CUPON_AGOTADO';
+  elsif exists (select 1 from sales.orders where coupon_code = v_code and user_id = p_user)
+    then v_err := 'CUPON_YA_USADO';
+  end if;
+  if v_err is not null then
+    -- anti fuerza bruta (CWE-307/770): los intentos fallidos de un usuario se serializan y tardan 1 s
+    perform pg_advisory_xact_lock(hashtext(p_user::text));
+    perform pg_sleep(1);
+    raise exception '%', v_err;
+  end if;
   return c.percent;
 end $$;
 
