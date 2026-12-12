@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mateando · Mates, bombillas, termos y bolsos</title>
+<meta name="description" content="Mateando: mates, bombillas, termos y bolsos materos.">
+<meta name="theme-color" content="#f5b9bf">
+<link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/unbounded.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/app.css">
+<script defer src="vendor/supabase-js-2.120.0.js"></script>
+<script type="module" src="js/index.js"></script>
+</head>
+<body>
+<a class="saltar" href="#contenido">Ir al contenido</a>
+<header class="barra">
+<a class="marca" href="index.html"><img src="img/favicon.svg" alt="" width="36" height="36">Mateando</a>
+<nav id="nav" aria-label="Principal"><a href="index.html">Tienda</a></nav>
+<a id="bolsa" href="carrito.html">Carrito<span id="cuenta" hidden></span></a>
+</header>
+<section class="portada">
+<div class="texto-portada">
+<h1>Poné la pava, nosotros el mate</h1>
+<p>Mates, bombillas, termos y bolsos para la ronda de todos los días.</p>
+<a class="boton" href="#catalogo">Ver productos</a>
+</div>
+<div class="escena">
+<img class="atras" src="images/termo.jpeg" alt="Termo azul" width="900" height="900">
+<img class="frente" src="images/mate-imperial-cuero.jpeg" alt="Mate imperial negro con virola cincelada" width="900" height="900">
+<svg class="vapor" viewBox="0 0 120 160" aria-hidden="true"><path d="M30 150c-22-30 22-45 0-75s16-40 4-65"/><path d="M62 150c-22-30 22-45 0-75s16-40 4-70"/><path d="M94 150c-22-30 22-45 0-75s16-40 4-62"/></svg>
+</div>
+</section>
+<main id="contenido">
+<noscript><p class="error">La tienda necesita JavaScript para funcionar.</p></noscript>
+<section id="catalogo">
+<div id="tipos" role="group" aria-label="Filtrar por tipo"></div>
+<div class="cabeza">
+<h2 id="titulo-catalogo">Todos los productos</h2>
+<form id="buscar" role="search">
+<label for="q" class="oculto">Buscar productos</label>
+<input id="q" name="q" type="search" maxlength="60" placeholder="Buscá un termo, una bombilla…" autocomplete="off">
+<button>Buscar</button>
+</form>
+</div>
+<div><div id="productos" class="grilla"><p class="vacio">Cargando productos…</p></div></div>
+</section>
+<section id="cebar" class="cebar">
+<img src="images/mate3.jpeg" alt="Mate forrado en cuero azul con costuras rojas" width="900" height="900" loading="lazy">
+<div>
+<h2>Cómo cebar un buen mate</h2>
+<ol>
+<li><strong>Cargá la yerba.</strong> Llená el mate hasta tres cuartos.</li>
+<li><strong>Inclinala.</strong> Tapalo, dalo vuelta y sacudilo suave. La yerba tiene que quedar recostada de un lado.</li>
+<li><strong>Humedecé y clavá la bombilla.</strong> Poné agua tibia en la parte baja, esperá un minuto y apoyá ahí la bombilla.</li>
+<li><strong>Cebá sin hervir.</strong> Agua entre 70 y 80 °C, de a poco y siempre junto a la bombilla.</li>
+</ol>
+</div>
+</section>
+</main>
+<footer class="pie">
+<div>
+<p class="marca"><img src="img/logo-claro.svg" alt="" width="36" height="36">Mateando</p>
+<p>Tienda de demostración: los pagos son simulados y no se envían productos.</p>
+</div>
+<nav aria-label="Pie de página"><a href="index.html">Tienda</a><a href="index.html#cebar">Cómo cebar</a><a href="pedidos.html">Mis pedidos</a><a href="perfil.html">Mi perfil</a></nav>
+</footer>
+<p id="aviso" role="status"></p>
+</body>
+</html>

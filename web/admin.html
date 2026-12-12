@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Administración · Mateando</title>
+<meta name="description" content="Mateando: mates, bombillas, termos y bolsos materos.">
+<meta name="theme-color" content="#f5b9bf">
+<link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/unbounded.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/app.css">
+<script defer src="vendor/supabase-js-2.120.0.js"></script>
+<script type="module" src="js/admin.js"></script>
+</head>
+<body>
+<a class="saltar" href="#contenido">Ir al contenido</a>
+<header class="barra">
+<a class="marca" href="index.html"><img src="img/favicon.svg" alt="" width="36" height="36">Mateando</a>
+<nav id="nav" aria-label="Principal"><a href="index.html">Tienda</a></nav>
+<a id="bolsa" href="carrito.html">Carrito<span id="cuenta" hidden></span></a>
+</header>
+<main id="contenido">
+<noscript><p class="error">La tienda necesita JavaScript para funcionar.</p></noscript>
+<h1>Administración</h1>
+<p id="sin-acceso" class="vacio" hidden>No tenés acceso a esta página. <a href="index.html">Volver a la tienda</a></p>
+<div id="panel" hidden>
+<div class="cabeza">
+<div class="botones">
+<button type="button" id="ver-productos" class="solapa">Productos</button>
+<button type="button" id="ver-pedidos" class="solapa">Pedidos</button>
+</div>
+<button type="button" id="nuevo">Nuevo producto</button>
+</div>
+<div id="vista-productos"><div id="productos"></div></div>
+<div id="vista-pedidos" hidden><div id="pedidos" class="lista"></div></div>
+</div>
+<dialog id="editar" aria-labelledby="titulo-producto">
+<form id="form-producto" class="campos">
+<h2 id="titulo-producto">Producto</h2>
+<label for="p-nombre">Nombre</label>
+<input id="p-nombre" name="nombre" maxlength="120" required>
+<label for="p-precio">Precio en pesos</label>
+<input id="p-precio" name="precio" type="number" min="0.01" max="99999999.99" step="0.01" required>
+<label for="p-stock">Stock</label>
+<input id="p-stock" name="stock" type="number" min="0" max="1000000" step="1" required>
+<label for="p-imagen">Imagen</label>
+<input id="p-imagen" name="imagen" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="ayuda-imagen">
+<small id="ayuda-imagen"></small>
+<p id="error-producto" class="error" role="alert"></p>
+<div class="botones"><button id="guardar">Guardar</button><button type="button" id="cancelar" class="sec">Cancelar</button></div>
+</form>
+</dialog>
+</main>
+<footer class="pie">
+<div>
+<p class="marca"><img src="img/logo-claro.svg" alt="" width="36" height="36">Mateando</p>
+<p>Tienda de demostración: los pagos son simulados y no se envían productos.</p>
+</div>
+<nav aria-label="Pie de página"><a href="index.html">Tienda</a><a href="index.html#cebar">Cómo cebar</a><a href="pedidos.html">Mis pedidos</a><a href="perfil.html">Mi perfil</a></nav>
+</footer>
+<p id="aviso" role="status"></p>
+</body>
+</html>
