@@ -28,6 +28,7 @@ const MENSAJES = new Map(Object.entries({
   DEMASIADAS_RESENAS: 'Publicaste varias reseñas seguidas. Esperá un minuto.',
   PERFIL_INVALIDO: 'Revisá el nombre (hasta 40 caracteres) y la dirección (hasta 300).',
   PEDIDO_INEXISTENTE: 'Ese pedido no existe.',
+  TARJETA_INVALIDA: 'Revisá los datos de la tarjeta (número, titular y vencimiento).',
 }));
 // Nunca se muestra el mensaje crudo: lo que no está en la lista es un error genérico.
 const fallo = (error) => new ErrorVisible(MENSAJES.get(error.code === 'P0001' ? error.message : error.code) ?? GENERICO);
@@ -95,10 +96,14 @@ export const cantidadEnCarrito = async (id) =>
   (await filas(sb.from('cart').select('quantity').eq('product_id', id).maybeSingle()))?.quantity ?? 0;
 export const fijarCantidad = (id, cantidad) => filas(sb.rpc('cart_set', { p_product: id, p_quantity: cantidad }));
 export const total = (cupon) => filas(sb.rpc('cart_total', { p_coupon: cupon || null }).single());
-export const comprar = (cupon) => filas(sb.rpc('checkout', { p_coupon: cupon || null }));
+// tarjeta: { marca, ultimos4, titular, mes, anio }. El número completo y el CVV NUNCA llegan acá.
+export const comprar = (cupon, t) => filas(sb.rpc('checkout', {
+  p_coupon: cupon || null, p_card_brand: t.marca, p_card_last4: t.ultimos4,
+  p_card_holder: t.titular, p_exp_month: t.mes, p_exp_year: t.anio,
+}));
 
 // --- Pedidos y perfil ---
-const PEDIDO = 'id,user_id,status,shipping_address,coupon_code,created_at,discount_percent,total';
+const PEDIDO = 'id,user_id,status,shipping_address,coupon_code,created_at,discount_percent,total,card_brand,card_last4';
 async function pedidos(usuario, n, tam) {
   let q = sb.from('orders').select(PEDIDO, { count: 'exact' });
   if (usuario) q = q.eq('user_id', usuario);

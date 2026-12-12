@@ -213,3 +213,6 @@ dialog .botones{margin-top:10px}
   html{scroll-behavior:auto}
   .vapor path{stroke-dasharray:none;opacity:.7}
 }
+
+.fila2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.fila2 label{margin-top:12px;display:block}

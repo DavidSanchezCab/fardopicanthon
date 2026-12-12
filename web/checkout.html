@@ -30,7 +30,18 @@
 <textarea id="direccion" rows="3" maxlength="300" required autocomplete="street-address" aria-describedby="ayuda-dir"></textarea>
 <small id="ayuda-dir">Calle, número, piso, localidad y código postal. La guardamos en tu perfil.</small>
 <h2>Pago</h2>
-<p class="nota">El pago es simulado: no pedimos tarjeta ni se cobra nada. El pedido queda pendiente hasta que un administrador confirme el pago.</p>
+<p class="nota">Pago simulado (sandbox): no se cobra nada. Probá con la tarjeta <strong>4242 4242 4242 4242</strong>, cualquier vencimiento futuro y CVV <strong>123</strong>. De la tarjeta solo guardamos la marca, los últimos 4 dígitos, el titular y el vencimiento: el número completo y el CVV no se envían ni se guardan. El pedido queda pendiente hasta que un administrador confirme el pago.</p>
+<label for="tarjeta">Número de tarjeta</label>
+<input id="tarjeta" inputmode="numeric" autocomplete="cc-number" maxlength="23" placeholder="4242 4242 4242 4242" required>
+<label for="titular">Titular</label>
+<input id="titular" autocomplete="cc-name" maxlength="60" placeholder="Como figura en la tarjeta" required>
+<div class="fila2">
+<div><label for="vence">Vencimiento (MM/AA)</label>
+<input id="vence" inputmode="numeric" autocomplete="cc-exp" maxlength="5" placeholder="12/30" required></div>
+<div><label for="cvv">CVV</label>
+<input id="cvv" type="password" inputmode="numeric" autocomplete="cc-csc" maxlength="4" placeholder="123" required></div>
+</div>
+<p id="error-tarjeta" class="error" role="alert"></p>
 </section>
 <aside class="caja">
 <h2>Tu pedido</h2>

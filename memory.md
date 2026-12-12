@@ -13,6 +13,7 @@ empezar y antes de pushear, commits chicos, y no tocar archivos de otro sin avis
 - **El pago es simulado.** No se integra una pasarela real. Solo la interfaz de checkout y un
   panel donde el admin confirma si la orden está "pagada" o "no pagada". La orden pasa a
   "pagada" únicamente por esa confirmación del lado del servidor (nunca por el cliente).
+- Pago simulado con tarjeta: el front valida y descarta número completo y CVV; la BDD guarda solo marca, últimos 4, titular y vencimiento junto al pedido (`sales.payments`). Nunca guardar PAN ni CVV.
 - Totales, descuentos de cupón y precios se calculan en el servidor, no se confían al cliente.
 - RLS en todas las tablas; el rol admin se valida en servidor y en RLS.
 - **Lógica en la BDD con procedures/funciones.** Todo lo que pueda resolverse en la base se hace
