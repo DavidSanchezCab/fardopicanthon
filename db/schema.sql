@@ -58,7 +58,9 @@ create table catalog.coupons (
   code       text primary key check (code = upper(code) and code ~ '^[A-Z0-9_-]{3,30}$'),
   percent    int not null check (percent between 1 and 100),
   expires_at timestamptz,
-  max_uses   int check (max_uses > 0)
+  max_uses   int check (max_uses > 0),
+  -- mas del 50% (p. ej. 100% en ocasiones especiales) solo con vencimiento y tope de usos <= 100
+  constraint coupons_alto_descuento_acotado check (percent <= 50 or (expires_at is not null and max_uses is not null and max_uses <= 100))
 );
 create function catalog.coupons_immutable() returns trigger language plpgsql set search_path = '' as $$
 begin
