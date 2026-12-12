@@ -3,27 +3,42 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Perfil · Fardo</title>
+<title>Perfil · Mateando</title>
+<meta name="description" content="Mateando: mates, bombillas, termos y bolsos materos.">
+<meta name="theme-color" content="#f5b9bf">
 <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/unbounded.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/app.css">
 <script defer src="vendor/supabase-js-2.120.0.js"></script>
 <script type="module" src="js/perfil.js"></script>
 </head>
 <body>
-<header class="barra"><a class="marca" href="index.html">Fardo</a><nav id="nav" aria-label="Principal"><a href="index.html">Productos</a></nav></header>
-<main>
+<a class="saltar" href="#contenido">Ir al contenido</a>
+<header class="barra">
+<a class="marca" href="index.html"><img src="img/favicon.svg" alt="" width="36" height="36">Mateando</a>
+<nav id="nav" aria-label="Principal"><a href="index.html">Tienda</a></nav>
+<a id="bolsa" href="carrito.html">Carrito<span id="cuenta" hidden></span></a>
+</header>
+<main id="contenido">
 <noscript><p class="error">La tienda necesita JavaScript para funcionar.</p></noscript>
-<p id="aviso" role="status"></p>
 <h1>Tu perfil</h1>
-<form id="datos" class="campos angosto" hidden>
+<form id="datos" class="campos caja angosto" hidden>
 <p id="email" class="suave"></p>
 <label for="nombre">Nombre visible</label>
-<input id="nombre" maxlength="40" required autocomplete="nickname">
+<input id="nombre" maxlength="40" required autocomplete="nickname" aria-describedby="ayuda-nombre">
+<small id="ayuda-nombre">Aparece junto a tus reseñas.</small>
 <label for="direccion">Dirección de envío</label>
 <textarea id="direccion" rows="3" maxlength="300" required autocomplete="street-address"></textarea>
 <button>Guardar perfil</button>
 </form>
 </main>
-<footer class="pie"><p>Fardo. Todo para el mate.</p><p>Tienda de demostración: los pagos son simulados.</p></footer>
+<footer class="pie">
+<div>
+<p class="marca"><img src="img/logo-claro.svg" alt="" width="36" height="36">Mateando</p>
+<p>Tienda de demostración: los pagos son simulados y no se envían productos.</p>
+</div>
+<nav aria-label="Pie de página"><a href="index.html">Tienda</a><a href="index.html#cebar">Cómo cebar</a><a href="pedidos.html">Mis pedidos</a><a href="perfil.html">Mi perfil</a></nav>
+</footer>
+<p id="aviso" role="status"></p>
 </body>
 </html>

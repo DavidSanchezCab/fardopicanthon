@@ -23,11 +23,13 @@ const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 export const parametro = (nombre) => new URLSearchParams(location.search).get(nombre) ?? '';
 export const uuidDeLaUrl = (nombre) => (UUID.test(parametro(nombre)) ? parametro(nombre) : null);
 
+let cierre;
 export function avisar(texto, tipo = 'ok') {
   const a = $('#aviso');
   a.className = tipo;
   a.textContent = texto;
-  if (texto) a.scrollIntoView({ block: 'nearest' });
+  clearTimeout(cierre);
+  if (texto) cierre = setTimeout(() => { a.textContent = ''; }, 8000);
 }
 export function avisarError(e) {
   avisar(e instanceof api.ErrorVisible ? e.message : 'Algo salió mal. Probá de nuevo.', 'error');
@@ -62,7 +64,15 @@ export async function exigirSesion() {
 
 // La BDD guarda "/images/x.jpeg": se usa relativa para que ande aunque web/ no sea la raíz del sitio.
 const rutaFoto = (url) => url.replace(/^\/images\//, 'images/');
-export const foto = (p, props) => h('img', { src: rutaFoto(p.image_url), alt: p.name, width: 900, height: 900, ...props });
+// Las fotos propias tienen fondo blanco y se funden con el color del marco (clase recorte). Las que sube el admin, no.
+export const foto = (p, props) => h('span', { class: 'marco' }, h('img', {
+  src: rutaFoto(p.image_url), alt: p.name, width: 900, height: 900,
+  class: p.image_url.startsWith('/images/') && 'recorte', ...props,
+}));
+export const tarjeta = (p, titulo = 'h3') => h('a', { class: 'producto', href: `producto.html?id=${p.id}` },
+  foto(p, { loading: 'lazy' }),
+  h(titulo, null, p.name),
+  h('p', null, h('strong', null, pesos(p.price)), p.stock < 1 && h('span', { class: 'agotado' }, 'Sin stock')));
 
 const ESTADOS = { pendiente: 'Pendiente de pago', pagada: 'Pagada', no_pagada: 'No pagada' };
 export function tarjetaPedido(o, cliente, ...extra) {
@@ -106,12 +116,20 @@ export function listado(cont, cargar, dibujar, vacio) {
   };
 }
 
+// Unidades en el carrito, al lado del link. Si falla, simplemente no se muestra.
+export async function contarCarrito() {
+  const items = await api.carrito().catch(() => []);
+  const n = items.reduce((suma, i) => suma + i.quantity, 0);
+  $('#cuenta').textContent = n;
+  $('#cuenta').hidden = !n;
+}
+
 async function encabezado() {
   const pagina = location.pathname.split('/').pop() || 'index.html';
   const link = (href, texto) => h('a', { href, 'aria-current': href === pagina && 'page' }, texto);
   const nav = $('#nav');
   if (!await api.sesion()) {
-    nav.replaceChildren(link('index.html', 'Productos'), link('login.html', 'Ingresar'));
+    nav.replaceChildren(link('index.html', 'Tienda'), link('login.html', 'Ingresar'));
     return;
   }
   const salir = h('button', { type: 'button', onclick: () => accion(salir, async () => {
@@ -120,8 +138,8 @@ async function encabezado() {
     location.assign('index.html');
   }) }, 'Salir');
   const perfil = link('perfil.html', 'Perfil');
-  nav.replaceChildren(link('index.html', 'Productos'), link('carrito.html', 'Carrito'),
-    link('pedidos.html', 'Mis pedidos'), perfil, salir);
+  nav.replaceChildren(link('index.html', 'Tienda'), link('pedidos.html', 'Mis pedidos'), perfil, salir);
+  contarCarrito();
   if (await api.esAdmin().catch(() => false)) perfil.after(link('admin.html', 'Admin'));
 }
 encabezado();

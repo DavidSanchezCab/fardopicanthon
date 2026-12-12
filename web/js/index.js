@@ -1,17 +1,20 @@
 import * as api from './api.js';
-import { $, h, pesos, foto, parametro, listado } from './app.js';
+import { $, h, parametro, listado, tarjeta } from './app.js';
 
-const TIPOS = ['Mate', 'Bombilla', 'Termo', 'Bolso', 'Yerbero'];
+// El filtro busca por la primera palabra del nombre.
+const TIPOS = {
+  '': ['Todo', 'mate-imperial-cuero'],
+  Mate: ['Mates', 'mate2'],
+  Bombilla: ['Bombillas', 'bombilla'],
+  Termo: ['Termos', 'termo2'],
+  Bolso: ['Bolsos', 'bolso-matero'],
+  Yerbero: ['Yerberos', 'yerbero-y-azucarero'],
+};
 const form = $('#buscar');
 form.q.value = parametro('q').slice(0, 60);
-let tipo = TIPOS.includes(parametro('tipo')) ? parametro('tipo') : '';
+let tipo = Object.hasOwn(TIPOS, parametro('tipo')) ? parametro('tipo') : '';
 
-const tarjeta = (p) => h('a', { class: 'producto', href: `producto.html?id=${p.id}` },
-  foto(p, { loading: 'lazy' }),
-  h('h2', null, p.name),
-  h('p', null, h('strong', null, pesos(p.price)), p.stock < 1 && h('span', { class: 'agotado' }, 'Sin stock')));
-
-const cargar = listado($('#productos'), (n) => api.productos({ texto: form.q.value.trim(), tipo, n }), tarjeta,
+const cargar = listado($('#productos'), (n) => api.productos({ texto: form.q.value.trim(), tipo, n }), (p) => tarjeta(p),
   'No encontramos productos con esa búsqueda.');
 
 function actualizar() {
@@ -20,11 +23,12 @@ function actualizar() {
   if (tipo) u.set('tipo', tipo);
   history.replaceState(null, '', u.toString() ? `?${u}` : location.pathname);
   for (const b of $('#tipos').children) b.setAttribute('aria-pressed', b.value === tipo);
+  $('#titulo-catalogo').textContent = tipo ? TIPOS[tipo][0] : 'Todos los productos';
   return cargar();
 }
-$('#tipos').append(...['', ...TIPOS].map((t) => h('button', {
+$('#tipos').append(...Object.entries(TIPOS).map(([t, [nombre, img]]) => h('button', {
   type: 'button', value: t, onclick: () => { tipo = t; actualizar(); },
-}, t || 'Todo')));
+}, h('span', null, nombre), h('img', { src: `images/${img}.jpeg`, alt: '', width: 900, height: 900 }))));
 
 let espera;
 form.addEventListener('input', () => { clearTimeout(espera); espera = setTimeout(actualizar, 300); });

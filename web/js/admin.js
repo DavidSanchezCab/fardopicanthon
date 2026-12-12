@@ -81,6 +81,7 @@ function iniciar() {
   function ver(pedidos) {
     $('#vista-productos').hidden = pedidos;
     $('#vista-pedidos').hidden = !pedidos;
+    $('#nuevo').hidden = pedidos;
     $('#ver-productos').setAttribute('aria-pressed', !pedidos);
     $('#ver-pedidos').setAttribute('aria-pressed', pedidos);
     avisar('');

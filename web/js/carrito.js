@@ -1,5 +1,5 @@
 import * as api from './api.js';
-import { $, h, pesos, foto, accion, avisar, avisarError, exigirSesion } from './app.js';
+import { $, h, pesos, foto, accion, avisar, avisarError, exigirSesion, contarCarrito } from './app.js';
 import { cupon, totales, lineas } from './resumen.js';
 
 const items = $('#items');
@@ -9,6 +9,7 @@ function fila(p) {
   const cambiar = async (control, cantidad) => {
     await accion(control, () => api.fijarCantidad(p.product_id, cantidad));
     await dibujar().catch(avisarError);
+    contarCarrito();
   };
   const cant = h('input', { type: 'number', min: 1, max: Math.min(p.stock, api.MAX_POR_ITEM), step: 1, value: p.quantity, required: true,
     'aria-label': `Cantidad de ${p.name}`,

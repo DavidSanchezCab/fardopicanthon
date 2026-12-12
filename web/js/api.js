@@ -154,10 +154,9 @@ export async function guardarProducto(anterior, { name, price, stock }, archivo)
   }
   if (nueva && anterior) await borrarImagen(anterior.image_url);
 }
+// Si ya tiene pedidos, la BDD lo da de baja en vez de borrarlo; para el front es lo mismo.
 export async function borrarProducto(p) {
-  const { data, error } = await sb.from('products').delete().eq('id', p.id).select('id');
-  if (error?.code === '23503') throw new ErrorVisible('No se puede borrar: el producto ya está en un pedido.');
-  if (error) throw fallo(error);
+  const data = await filas(sb.from('products').delete().eq('id', p.id).select('id'));
   unaFila(data);
   await borrarImagen(p.image_url);
 }
