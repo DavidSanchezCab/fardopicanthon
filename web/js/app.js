@@ -74,7 +74,6 @@ export const tarjeta = (p, titulo = 'h3') => h('a', { class: 'producto', href: `
   h(titulo, null, p.name),
   h('p', null, h('strong', null, pesos(p.price)), p.stock < 1 && h('span', { class: 'agotado' }, 'Sin stock')));
 
-const MARCAS = { visa: 'Visa', mastercard: 'Mastercard', amex: 'American Express' };
 const ESTADOS = { pendiente: 'Pendiente de pago', pagada: 'Pagada', no_pagada: 'No pagada' };
 export function tarjetaPedido(o, cliente, ...extra) {
   return h('article', { class: 'pedido' },
@@ -85,7 +84,6 @@ export function tarjetaPedido(o, cliente, ...extra) {
     h('ul', null, o.items.map((i) => h('li', null,
       h('span', null, `${i.quantity} × ${i.product_name}`), h('span', null, `${pesos(i.unit_price)} c/u`)))),
     h('p', null, h('strong', null, 'Envío a: '), o.shipping_address),
-    o.card_last4 && h('p', null, h('strong', null, 'Tarjeta: '), `${MARCAS[o.card_brand] ?? 'Tarjeta'} terminada en ${o.card_last4} (pago simulado)`),
     o.discount_percent > 0 && h('p', null, h('strong', null, 'Cupón: '), `${o.coupon_code ?? ''} (−${o.discount_percent}%)`),
     h('p', { class: 'total' }, h('span', null, 'Total'), h('strong', null, pesos(o.total))),
     extra);

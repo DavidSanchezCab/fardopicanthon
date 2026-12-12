@@ -101,15 +101,6 @@ create table sales.order_items (
   primary key (order_id, product_id)
 );
 
-create table sales.payments (
-  order_id   uuid primary key references sales.orders(id) on delete cascade,
-  card_brand text not null check (card_brand in ('visa','mastercard','amex')),
-  card_last4 text not null check (card_last4 ~ '^[0-9]{4}$'),
-  card_holder text not null check (length(card_holder) between 2 and 60),
-  exp_month  int not null check (exp_month between 1 and 12),
-  exp_year   int not null check (exp_year between 2024 and 2100)
-);
-
 -- ============ audit ============
 create table audit.log (
   id         bigint generated always as identity primary key,
@@ -147,7 +138,6 @@ alter table catalog.reviews   enable row level security;
 alter table sales.cart_items  enable row level security;
 alter table sales.orders      enable row level security;
 alter table sales.order_items enable row level security;
-alter table sales.payments    enable row level security;
 alter table audit.log         enable row level security;
 
 create policy admin_all on core.profiles     for all to authenticated using (core.is_admin()) with check (core.is_admin());
@@ -165,9 +155,6 @@ create policy own_read    on core.profiles    for select to authenticated using 
 create policy public_read on catalog.products for select to anon, authenticated using (true);
 create policy own_read    on sales.cart_items for select to authenticated using (user_id = auth.uid());
 create policy own_read    on sales.orders     for select to authenticated using (user_id = auth.uid());
-create policy admin_read  on sales.payments   for select to authenticated using (core.is_admin());
-create policy own_read    on sales.payments   for select to authenticated using (
-  exists (select 1 from sales.orders o where o.id = order_id and o.user_id = auth.uid()));
 create policy own_read    on sales.order_items for select to authenticated using (
   exists (select 1 from sales.orders o where o.id = order_id and o.user_id = auth.uid()));
 -- reseñas y cupones: sin lectura directa (reseñas por api.list_reviews; cupones solo admin)
@@ -180,7 +167,7 @@ grant usage on schema api, core, catalog to anon;
 grant execute on function core.is_admin() to anon, authenticated;       -- lo usan las policies
 grant select on catalog.products to anon;
 grant select, insert, update, delete on catalog.products, catalog.coupons to authenticated;
-grant select on core.profiles, core.user_roles, sales.cart_items, sales.orders, sales.order_items, sales.payments,
+grant select on core.profiles, core.user_roles, sales.cart_items, sales.orders, sales.order_items,
   audit.log to authenticated;
 
 -- ============ api: vistas ============
@@ -200,10 +187,8 @@ language sql stable security definer set search_path = '' as $$
 create view api.orders with (security_invoker = true) as
   select o.id, o.user_id, o.status, o.shipping_address, o.coupon_code, o.created_at,
          sales.coupon_pct(o.coupon_code) as discount_percent,
-         t.subtotal, round(t.subtotal * (100 - sales.coupon_pct(o.coupon_code)) / 100, 2) as total,
-         pm.card_brand, pm.card_last4
+         t.subtotal, round(t.subtotal * (100 - sales.coupon_pct(o.coupon_code)) / 100, 2) as total
   from sales.orders o
-  left join sales.payments pm on pm.order_id = o.id
   cross join lateral (select coalesce(sum(i.quantity * i.unit_price), 0) as subtotal
                       from sales.order_items i where i.order_id = o.id) t;
 create view api.order_items with (security_invoker = true) as
@@ -285,21 +270,11 @@ begin
   return query select v_sub, v_pct, round(v_sub * (100 - v_pct) / 100, 2);
 end $$;
 
-create function api.checkout(p_coupon text, p_card_brand text, p_card_last4 text, p_card_holder text,
-                             p_exp_month int, p_exp_year int) returns uuid
+create function api.checkout(p_coupon text default null) returns uuid
 language plpgsql security definer set search_path = '' as $$
 declare v_pct int; v_addr text; v_order uuid; v_code text; r record;
-        v_brand text := lower(trim(coalesce(p_card_brand, '')));
-        v_holder text := trim(coalesce(p_card_holder, ''));
 begin
   if auth.uid() is null then raise exception 'NO_AUTENTICADO'; end if;
-  if v_brand not in ('visa','mastercard','amex')
-     or p_card_last4 is null or p_card_last4 !~ '^[0-9]{4}$'
-     or length(v_holder) not between 2 and 60 or v_holder !~ '^[[:alpha:] .''-]+$'
-     or p_exp_month is null or p_exp_month not between 1 and 12 or p_exp_year is null
-     or (p_exp_year, p_exp_month) < (extract(year from now())::int, extract(month from now())::int)
-     or p_exp_year > extract(year from now())::int + 20
-    then raise exception 'TARJETA_INVALIDA'; end if;
   select address into v_addr from core.profiles where id = auth.uid();
   if v_addr is null or v_addr = '' then raise exception 'FALTA_DIRECCION'; end if;
   delete from sales.cart_items c using catalog.products p
@@ -310,7 +285,6 @@ begin
   v_code := nullif(upper(trim(coalesce(p_coupon, ''))), '');
   insert into sales.orders(user_id, shipping_address, coupon_code)
     values (auth.uid(), v_addr, v_code) returning id into v_order;
-  insert into sales.payments values (v_order, v_brand, p_card_last4, v_holder, p_exp_month, p_exp_year);
   for r in select c.product_id, c.quantity, p.price, p.stock
            from sales.cart_items c join catalog.products p on p.id = c.product_id
            where c.user_id = auth.uid() order by p.id for update of p loop
@@ -371,7 +345,7 @@ grant select on api.products to anon;
 grant select, insert, update, delete on api.products, api.coupons to authenticated;
 grant select on api.profile, api.cart, api.orders, api.order_items, api.audit_log to authenticated;
 grant execute on function api.list_reviews(uuid,int,int) to anon, authenticated;
-grant execute on function api.cart_set(uuid,int), api.cart_total(text), api.checkout(text,text,text,text,int,int),
+grant execute on function api.cart_set(uuid,int), api.cart_total(text), api.checkout(text),
   api.add_review(uuid,text), api.set_profile(text,text), api.set_order_status(uuid,boolean) to authenticated;
 
 -- ============ storage: imagenes de productos ============

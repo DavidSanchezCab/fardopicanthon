@@ -16,7 +16,6 @@ def http(method, path, body=None, token=None, extra=None):
         try: return e.code, json.loads(t)
         except Exception: return e.code, t
 res = []
-CARD = {'p_card_brand': 'visa', 'p_card_last4': '4242', 'p_card_holder': 'Ana Perez', 'p_exp_month': 12, 'p_exp_year': 2030}
 def check(name, cond, info=""):
     res.append(bool(cond)); print("OK  " if cond else "FAIL", name, "" if cond else f"-> {info}")
 def msg(b): return (b or {}).get("message", "") if isinstance(b, dict) else str(b)
@@ -44,7 +43,7 @@ try:
     s, prods = http("GET", "/rest/v1/products?select=*&order=name"); check("1 anon ve catalogo >=10", s == 200 and len(prods) >= 10, prods)
     s, b = http("GET", "/rest/v1/products?name=ilike.*termo*&select=name"); check("2 busqueda devuelve resultados", s == 200 and len(b) >= 1, b)
     s, b = http("GET", "/rest/v1/orders"); check("anon NO ve pedidos", s in (401, 403) or b == [], (s, b))
-    s, b = http("POST", "/rest/v1/rpc/checkout", dict(CARD, p_coupon=None)); check("anon NO hace checkout", s in (401, 403), (s, b))
+    s, b = http("POST", "/rest/v1/rpc/checkout", {}); check("anon NO hace checkout", s in (401, 403), (s, b))
     s, b = http("GET", "/rest/v1/profiles", extra={"Accept-Profile": "core"}); check("schema core NO expuesto", s in (400, 401, 403, 404, 406), (s, b))
     s, b = http("GET", "/rest/v1/products", extra={"Accept-Profile": "public"}); check("schema public NO expuesto", s in (400, 401, 403, 404, 406), (s, b))
     s, b = http("GET", "/rest/v1/users", extra={"Accept-Profile": "auth"}); check("schema auth NO expuesto", s in (400, 401, 403, 404, 406), (s, b))
@@ -59,14 +58,11 @@ try:
     s, b = http("POST", "/rest/v1/rpc/cart_total", {"p_coupon": None}, c); check("4 total del servidor", s == 200 and abs(float(b[0]["total"]) - 3 * price) < .01, b)
     s, b = http("POST", "/rest/v1/rpc/cart_total", {"p_coupon": "bienvenido10"}, c); check("5 cupon valido aplica 10%", s == 200 and abs(float(b[0]["total"]) - 2.7 * price) < .01, b)
     s, b = http("POST", "/rest/v1/rpc/cart_total", {"p_coupon": "NOEXISTE"}, c); check("5 cupon invalido rechazado", s >= 400 and "CUPON_INVALIDO" in msg(b), b)
-    s, b = http("POST", "/rest/v1/rpc/checkout", dict(CARD, p_coupon=None), c); check("checkout sin direccion rechazado", s >= 400 and "FALTA_DIRECCION" in msg(b), b)
-    s, b = http("POST", "/rest/v1/rpc/checkout", dict(CARD, p_coupon=None, p_card_last4="12"), c); check("tarjeta con datos invalidos rechazada", s >= 400 and "TARJETA_INVALIDA" in msg(b), b)
-    s, b = http("POST", "/rest/v1/rpc/checkout", dict(CARD, p_coupon=None, p_exp_year=2020), c); check("tarjeta vencida rechazada", s >= 400 and "TARJETA_INVALIDA" in msg(b), b)
+    s, b = http("POST", "/rest/v1/rpc/checkout", {"p_coupon": None}, c); check("checkout sin direccion rechazado", s >= 400 and "FALTA_DIRECCION" in msg(b), b)
     s, b = http("POST", "/rest/v1/rpc/set_profile", {"p_display_name": "Cliente E2E", "p_address": "Calle Falsa 123"}, c); check("8 perfil: guardar direccion", s in (200, 204), b)
-    s, oid = http("POST", "/rest/v1/rpc/checkout", dict(CARD, p_coupon="BIENVENIDO10"), c); check("6 checkout crea pedido", s == 200 and isinstance(oid, str), oid)
+    s, oid = http("POST", "/rest/v1/rpc/checkout", {"p_coupon": "BIENVENIDO10"}, c); check("6 checkout crea pedido", s == 200 and isinstance(oid, str), oid)
     s, b = http("GET", f"/rest/v1/orders?id=eq.{oid}", token=c); o = b[0] if s == 200 and b else {}
     check("7 mis pedidos: pendiente, direccion y total", o.get("status") == "pendiente" and o.get("shipping_address") == "Calle Falsa 123" and abs(float(o.get("total", 0)) - 2.7 * price) < .01, b)
-    s, b = http("GET", f"/rest/v1/orders?id=eq.{oid}&select=card_brand,card_last4,status", token=c); check("pago simulado: tarjeta cargada (marca y ultimos 4) y pedido pendiente", s == 200 and b == [{"card_brand": "visa", "card_last4": "4242", "status": "pendiente"}], b)
     s, b = http("POST", "/rest/v1/rpc/set_order_status", {"p_order": oid, "p_paid": True}, c); check("cliente NO marca pagada", s >= 400 and "NO_AUTORIZADO" in msg(b), b)
     s, b = http("PATCH", f"/rest/v1/orders?id=eq.{oid}", {"status": "pagada"}, c); check("cliente NO edita pedido directo", s >= 400 or b in ([], None), (s, b))
     s, b = http("PATCH", f"/rest/v1/products?id=eq.{pid}", {"price": 1}, c, {"Prefer": "return=representation"}); check("cliente NO cambia precio", s in (401, 403) or b == [], (s, b))
