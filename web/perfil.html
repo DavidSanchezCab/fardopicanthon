@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Perfil · Fardo</title>
+<link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/app.css">
+<script defer src="vendor/supabase-js-2.120.0.js"></script>
+<script type="module" src="js/perfil.js"></script>
+</head>
+<body>
+<header class="barra"><a class="marca" href="index.html">Fardo</a><nav id="nav" aria-label="Principal"><a href="index.html">Productos</a></nav></header>
+<main>
+<noscript><p class="error">La tienda necesita JavaScript para funcionar.</p></noscript>
+<p id="aviso" role="status"></p>
+<h1>Tu perfil</h1>
+<form id="datos" class="campos angosto" hidden>
+<p id="email" class="suave"></p>
+<label for="nombre">Nombre visible</label>
+<input id="nombre" maxlength="40" required autocomplete="nickname">
+<label for="direccion">Dirección de envío</label>
+<textarea id="direccion" rows="3" maxlength="300" required autocomplete="street-address"></textarea>
+<button>Guardar perfil</button>
+</form>
+</main>
+<footer class="pie"><p>Fardo. Todo para el mate.</p><p>Tienda de demostración: los pagos son simulados.</p></footer>
+</body>
+</html>

@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Carrito · Fardo</title>
+<link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/app.css">
+<script defer src="vendor/supabase-js-2.120.0.js"></script>
+<script type="module" src="js/carrito.js"></script>
+</head>
+<body>
+<header class="barra"><a class="marca" href="index.html">Fardo</a><nav id="nav" aria-label="Principal"><a href="index.html">Productos</a></nav></header>
+<main>
+<noscript><p class="error">La tienda necesita JavaScript para funcionar.</p></noscript>
+<p id="aviso" role="status"></p>
+<h1>Tu carrito</h1>
+<div class="dos">
+<section id="items"><p class="vacio">Cargando…</p></section>
+<aside id="resumen" class="caja" hidden>
+<h2>Resumen</h2>
+<form id="cupon" class="enlinea">
+<label for="codigo">Cupón de descuento</label>
+<input id="codigo" name="codigo" maxlength="30" autocomplete="off" autocapitalize="characters">
+<button class="sec">Aplicar</button>
+</form>
+<div id="totales" class="totales"></div>
+<button id="sacar" type="button" class="sec" hidden>Quitar cupón</button>
+<a class="boton" href="checkout.html">Ir a pagar</a>
+</aside>
+</div>
+</main>
+<footer class="pie"><p>Fardo. Todo para el mate.</p><p>Tienda de demostración: los pagos son simulados.</p></footer>
+</body>
+</html>

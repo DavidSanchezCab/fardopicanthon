@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ingresar · Fardo</title>
+<link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/app.css">
+<script defer src="vendor/supabase-js-2.120.0.js"></script>
+<script type="module" src="js/login.js"></script>
+</head>
+<body>
+<header class="barra"><a class="marca" href="index.html">Fardo</a><nav id="nav" aria-label="Principal"><a href="index.html">Productos</a></nav></header>
+<main>
+<noscript><p class="error">La tienda necesita JavaScript para funcionar.</p></noscript>
+<p id="aviso" role="status"></p>
+<form id="ingresar" class="campos angosto" method="post">
+<h1>Ingresar</h1>
+<label for="email">Email</label>
+<input id="email" name="email" type="email" maxlength="254" required autocomplete="username">
+<label for="password">Contraseña</label>
+<input id="password" name="password" type="password" maxlength="72" required autocomplete="current-password">
+<button>Ingresar</button>
+<p>¿No tenés cuenta? <button type="button" id="ir-registro" class="link">Creá una</button></p>
+</form>
+<form id="registrar" class="campos angosto" method="post" hidden>
+<h1>Crear cuenta</h1>
+<label for="nombre">Nombre visible</label>
+<input id="nombre" name="nombre" minlength="2" maxlength="40" required autocomplete="nickname" aria-describedby="ayuda-nombre">
+<small id="ayuda-nombre">Aparece junto a tus reseñas.</small>
+<label for="email2">Email</label>
+<input id="email2" name="email" type="email" maxlength="254" required autocomplete="username">
+<label for="password2">Contraseña</label>
+<input id="password2" name="password" type="password" minlength="10" maxlength="72" required autocomplete="new-password" aria-describedby="ayuda-pass">
+<small id="ayuda-pass">Al menos 10 caracteres.</small>
+<button>Crear cuenta</button>
+<p>¿Ya tenés cuenta? <button type="button" id="ir-ingreso" class="link">Ingresá</button></p>
+</form>
+</main>
+<footer class="pie"><p>Fardo. Todo para el mate.</p><p>Tienda de demostración: los pagos son simulados.</p></footer>
+</body>
+</html>

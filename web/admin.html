@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Administración · Fardo</title>
+<link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/app.css">
+<script defer src="vendor/supabase-js-2.120.0.js"></script>
+<script type="module" src="js/admin.js"></script>
+</head>
+<body>
+<header class="barra"><a class="marca" href="index.html">Fardo</a><nav id="nav" aria-label="Principal"><a href="index.html">Productos</a></nav></header>
+<main>
+<noscript><p class="error">La tienda necesita JavaScript para funcionar.</p></noscript>
+<p id="aviso" role="status"></p>
+<h1>Administración</h1>
+<p id="sin-acceso" class="vacio" hidden>No tenés acceso a esta página. <a href="index.html">Volver a la tienda</a></p>
+<div id="panel" hidden>
+<div class="botones">
+<button type="button" id="ver-productos" class="solapa">Productos</button>
+<button type="button" id="ver-pedidos" class="solapa">Pedidos</button>
+</div>
+<section id="vista-productos">
+<button type="button" id="nuevo">Nuevo producto</button>
+<div id="productos"></div>
+</section>
+<section id="vista-pedidos" hidden><div id="pedidos" class="lista"></div></section>
+</div>
+<dialog id="editar" aria-labelledby="titulo-producto">
+<form id="form-producto" class="campos">
+<h2 id="titulo-producto">Producto</h2>
+<label for="p-nombre">Nombre</label>
+<input id="p-nombre" name="nombre" maxlength="120" required>
+<label for="p-precio">Precio en pesos</label>
+<input id="p-precio" name="precio" type="number" min="0.01" max="99999999.99" step="0.01" required>
+<label for="p-stock">Stock</label>
+<input id="p-stock" name="stock" type="number" min="0" max="1000000" step="1" required>
+<label for="p-imagen">Imagen</label>
+<input id="p-imagen" name="imagen" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="ayuda-imagen">
+<small id="ayuda-imagen"></small>
+<p id="error-producto" class="error" role="alert"></p>
+<div class="botones"><button id="guardar">Guardar</button><button type="button" id="cancelar" class="sec">Cancelar</button></div>
+</form>
+</dialog>
+</main>
+<footer class="pie"><p>Fardo. Todo para el mate.</p><p>Tienda de demostración: los pagos son simulados.</p></footer>
+</body>
+</html>

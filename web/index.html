@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fardo · Todo para el mate</title>
+<link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/app.css">
+<script defer src="vendor/supabase-js-2.120.0.js"></script>
+<script type="module" src="js/index.js"></script>
+</head>
+<body>
+<header class="barra"><a class="marca" href="index.html">Fardo</a><nav id="nav" aria-label="Principal"><a href="index.html">Productos</a></nav></header>
+<section class="portada">
+<h1>Todo para el mate</h1>
+<p>Mates, bombillas, termos y bolsos que combinan entre sí.</p>
+<img src="/images/mate-imperial-cuero.jpeg" alt="Mate imperial negro con virola cincelada" width="900" height="900">
+<img src="/images/termo2.jpeg" alt="Termo rosa con manija" width="900" height="900">
+</section>
+<main>
+<noscript><p class="error">La tienda necesita JavaScript para funcionar.</p></noscript>
+<p id="aviso" role="status"></p>
+<form id="buscar" role="search">
+<label for="q">Buscar productos</label>
+<input id="q" name="q" type="search" maxlength="60" placeholder="Termo, bombilla, bolso…" autocomplete="off">
+<button>Buscar</button>
+</form>
+<div id="tipos" role="group" aria-label="Filtrar por tipo"></div>
+<section><div id="productos" class="grilla"><p class="vacio">Cargando productos…</p></div></section>
+</main>
+<footer class="pie"><p>Fardo. Todo para el mate.</p><p>Tienda de demostración: los pagos son simulados.</p></footer>
+</body>
+</html>
