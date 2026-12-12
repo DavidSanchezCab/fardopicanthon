@@ -56,7 +56,7 @@ create table catalog.coupons (
   expires_at timestamptz,
   max_uses   int check (max_uses > 0)
 );
-create function catalog.coupons_immutable() returns trigger language plpgsql as $$
+create function catalog.coupons_immutable() returns trigger language plpgsql set search_path = '' as $$
 begin
   if new.code <> old.code or new.percent <> old.percent then
     raise exception 'CUPON_INMUTABLE';  -- el descuento no cambia: se borra y se crea otro
