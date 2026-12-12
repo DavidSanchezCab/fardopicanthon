@@ -47,6 +47,9 @@ el perfil se crean solos. El rol `admin` se asigna por SQL (no hay forma desde l
 
 ## Imágenes
 - `products.image_url` es una URL o ruta. Los datos de ejemplo usan rutas del sitio: `/images/<archivo>`.
+  Un CHECK en la BDD solo acepta `/images/<a-z0-9->.<ext>` o la URL pública del bucket `products` con nombre
+  `<uuid>.<ext>`, y ext ∈ jpg/jpeg/png/webp (rechaza SVG, `javascript:`, `data:` y otros hosts). Migración: `db/migrations/004_image_url_check.sql`.
+- El front valida los primeros bytes del archivo (magic bytes) y manda ese tipo como `contentType`, no el que dice el navegador.
   **El front debe servir estos archivos en `/images/`** (nombres sin espacios; renombrar los de `images/`):
   `mate-imperial-cuero.jpeg` (el `Gemini_Generated_Image_…`), `mate2.jpeg`, `mate3.jpeg`, `termo.jpeg`,
   `termo2.jpeg`, `bombilla.jpeg`, `bombilla1.jpeg`, `bolso-matero.jpeg` (de `bolso matero.jpeg`),

@@ -48,7 +48,10 @@ create table catalog.products (
   name      text not null check (length(name) between 1 and 120),
   price     numeric(10,2) not null check (price >= 0 and price < 100000000),
   stock     int not null check (stock >= 0),
-  image_url text not null check (length(image_url) between 1 and 300),
+  -- solo fotos propias del sitio o subidas al bucket products (nombre uuid); nada de SVG, javascript:, data: ni otros hosts
+  image_url text not null constraint products_image_url_check check (length(image_url) <= 300 and (
+    image_url ~ '^/images/[a-z0-9][a-z0-9-]*\.(jpg|jpeg|png|webp)$' or
+    image_url ~ '^https://qxyyamjqnemcegbstbui\.supabase\.co/storage/v1/object/public/products/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|jpeg|png|webp)$')),
   active    boolean not null default true   -- baja logica: un producto ya vendido no se borra
 );
 create table catalog.coupons (

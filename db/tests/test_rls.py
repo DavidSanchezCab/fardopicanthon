@@ -79,7 +79,10 @@ as_("authenticated", ADM)
 check("ADM: ve todos los pedidos", lambda: len(q("select * from api.orders")) == 1)
 check("ADM: marca pagada", lambda: (q("select api.set_order_status(%s,true)", oid), q("select status from api.orders where id=%s", oid)[0][0] == "pagada")[1])
 check("ADM: edita precio", lambda: (q("update api.products set price=999 where id=%s", pid) == 1 and q("select price from api.products where id=%s", pid)[0][0] == 999))
-check("ADM: alta producto", lambda: q("insert into api.products(name,price,stock,image_url) values ('X',1,1,'/x.png') returning id") != [])
+check("ADM: alta producto", lambda: q("insert into api.products(name,price,stock,image_url) values ('X',1,1,'/images/x.png') returning id") != [])
+for mala in ("/images/x.svg", "javascript:alert(1)", "data:image/png;base64,AAAA", "https://evil.com/x.png",
+             "https://qxyyamjqnemcegbstbui.supabase.co/storage/v1/object/public/products/x.svg", "/images/../x.png"):
+    check(f"ADM: image_url rechazada {mala[:30]}", lambda m=mala: q("insert into api.products(name,price,stock,image_url) values ('X',1,1,%s)", m), "products_image_url_check")
 check("ADM: auditoria registra cambio de precio", lambda: (q("update api.products set price=777 where id=%s", pid), len(q("select * from api.audit_log where table_name='catalog.products' and action='UPDATE'")) == 1)[1])
 check("ADM: auditoria registra cambio de estado", lambda: (q("select api.set_order_status(%s,false)", oid), len(q("select * from api.audit_log where table_name='sales.orders'")) == 1)[1])
 check("ADM: ve cupones", lambda: len(q("select * from api.coupons")) == 2)
