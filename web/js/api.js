@@ -123,12 +123,22 @@ const EXT = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
 const balde = () => sb.storage.from('products');
 const BASE_PUBLICA = `${SUPABASE_URL}/storage/v1/object/public/products/`;
 
+// El tipo que informa el navegador sale de la extensión y se puede falsificar: miramos los primeros bytes.
+async function tipoReal(archivo) {
+  const b = new Uint8Array(await archivo.slice(0, 12).arrayBuffer());
+  const es = (off, ...bytes) => bytes.every((x, i) => b[off + i] === x);
+  if (es(0, 0xFF, 0xD8, 0xFF)) return 'image/jpeg';
+  if (es(0, 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A)) return 'image/png';
+  if (es(0, 0x52, 0x49, 0x46, 0x46) && es(8, 0x57, 0x45, 0x42, 0x50)) return 'image/webp';
+  return null;
+}
+
 async function subirImagen(archivo) {
-  const ext = EXT[archivo.type];
-  if (!ext) throw new ErrorVisible('La imagen tiene que ser JPG, PNG o WebP.');
+  const tipo = await tipoReal(archivo);
+  if (!tipo || tipo !== archivo.type) throw new ErrorVisible('La imagen tiene que ser JPG, PNG o WebP.');
   if (archivo.size > 2 * 1024 * 1024) throw new ErrorVisible('La imagen no puede pesar más de 2 MB.');
-  const ruta = `${crypto.randomUUID()}.${ext}`;
-  const { error } = await balde().upload(ruta, archivo, { contentType: archivo.type });
+  const ruta = `${crypto.randomUUID()}.${EXT[tipo]}`;
+  const { error } = await balde().upload(ruta, archivo, { contentType: tipo, upsert: false });
   if (error) throw new ErrorVisible('No pudimos subir la imagen.');
   return BASE_PUBLICA + ruta;
 }
