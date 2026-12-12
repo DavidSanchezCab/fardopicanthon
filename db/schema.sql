@@ -48,7 +48,8 @@ create table catalog.products (
   name      text not null check (length(name) between 1 and 120),
   price     numeric(10,2) not null check (price >= 0 and price < 100000000),
   stock     int not null check (stock >= 0),
-  image_url text not null check (length(image_url) between 1 and 300)
+  image_url text not null check (length(image_url) between 1 and 300),
+  active    boolean not null default true   -- baja logica: un producto ya vendido no se borra
 );
 create table catalog.coupons (
   code       text primary key check (code = upper(code) and code ~ '^[A-Z0-9_-]{3,30}$'),
@@ -171,7 +172,7 @@ grant select on core.profiles, core.user_roles, sales.cart_items, sales.orders, 
 
 -- ============ api: vistas ============
 create view api.products with (security_invoker = true) as
-  select id, name, price, stock, image_url from catalog.products;
+  select id, name, price, stock, image_url from catalog.products where active;
 create view api.coupons with (security_invoker = true) as
   select code, percent, expires_at, max_uses from catalog.coupons;
 create view api.profile with (security_invoker = true) as
@@ -179,7 +180,7 @@ create view api.profile with (security_invoker = true) as
   from core.profiles p join core.user_roles r on r.user_id = p.id where p.id = auth.uid();
 create view api.cart with (security_invoker = true) as
   select c.product_id, p.name, p.price, p.image_url, p.stock, c.quantity, c.quantity * p.price as line_total
-  from sales.cart_items c join catalog.products p on p.id = c.product_id where c.user_id = auth.uid();
+  from sales.cart_items c join catalog.products p on p.id = c.product_id and p.active where c.user_id = auth.uid();
 create function sales.coupon_pct(p_code text) returns int
 language sql stable security definer set search_path = '' as $$
   select coalesce((select percent from catalog.coupons where code = p_code), 0) $$;
@@ -196,13 +197,28 @@ create view api.order_items with (security_invoker = true) as
 create view api.audit_log with (security_invoker = true) as
   select id, at, actor, action, table_name, record_id, detail from audit.log;
 
+create function api.products_delete() returns trigger
+language plpgsql security invoker set search_path = '' as $$
+begin
+  if not core.is_admin() then return null; end if;
+  if exists (select 1 from sales.order_items where product_id = old.id) then
+    update catalog.products set active = false where id = old.id;
+  else
+    delete from catalog.products where id = old.id;
+  end if;
+  if not found then return null; end if;   -- 0 filas afectadas: el front lo detecta
+  return old;
+end $$;
+create trigger products_delete instead of delete on api.products
+  for each row execute function api.products_delete();
+
 -- helper interno (no expuesto): valida cupon para un usuario y devuelve su porcentaje
-create function sales.coupon_percent(p_code text, p_user uuid) returns int
+create function sales.coupon_percent(p_code text, p_user uuid, p_lock boolean) returns int
 language plpgsql set search_path = '' as $$
 declare c catalog.coupons; v_code text := upper(trim(coalesce(p_code, ''))); v_err text;
 begin
   if v_code = '' then return 0; end if;
-  select * into c from catalog.coupons where code = v_code for update;
+  select * into c from catalog.coupons where code = v_code;          -- sin bloquear la fila
   if not found then v_err := 'CUPON_INVALIDO';
   elsif c.expires_at is not null and c.expires_at < now() then v_err := 'CUPON_VENCIDO';
   elsif c.max_uses is not null and (select count(*) from sales.orders where coupon_code = v_code) >= c.max_uses
@@ -211,10 +227,15 @@ begin
     then v_err := 'CUPON_YA_USADO';
   end if;
   if v_err is not null then
-    -- anti fuerza bruta (CWE-307/770): los intentos fallidos de un usuario se serializan y tardan 1 s
+    -- anti fuerza bruta (CWE-307/770): solo se serializan los intentos del MISMO usuario; sin locks de cupon
     perform pg_advisory_xact_lock(hashtext(p_user::text));
     perform pg_sleep(1);
     raise exception '%', v_err;
+  end if;
+  if p_lock then   -- checkout: bloquear recien ahora (cupon valido, sin pausas) y revalidar el tope de usos
+    perform 1 from catalog.coupons where code = v_code for update;
+    if c.max_uses is not null and (select count(*) from sales.orders where coupon_code = v_code) >= c.max_uses
+      then raise exception 'CUPON_AGOTADO'; end if;
   end if;
   return c.percent;
 end $$;
@@ -230,7 +251,7 @@ begin
     return;
   end if;
   if p_quantity > 20 then raise exception 'CANTIDAD_INVALIDA'; end if;
-  select stock into v_stock from catalog.products where id = p_product;
+  select stock into v_stock from catalog.products where id = p_product and active;
   if not found then raise exception 'PRODUCTO_INEXISTENTE'; end if;
   if p_quantity > v_stock then raise exception 'STOCK_INSUFICIENTE'; end if;
   insert into sales.cart_items(user_id, product_id, quantity) values (auth.uid(), p_product, p_quantity)
@@ -243,9 +264,9 @@ language plpgsql security definer set search_path = '' as $$
 declare v_pct int; v_sub numeric;
 begin
   if auth.uid() is null then raise exception 'NO_AUTENTICADO'; end if;
-  v_pct := sales.coupon_percent(p_coupon, auth.uid());
+  v_pct := sales.coupon_percent(p_coupon, auth.uid(), false);
   select coalesce(sum(c.quantity * p.price), 0) into v_sub
-  from sales.cart_items c join catalog.products p on p.id = c.product_id where c.user_id = auth.uid();
+  from sales.cart_items c join catalog.products p on p.id = c.product_id and p.active where c.user_id = auth.uid();
   return query select v_sub, v_pct, round(v_sub * (100 - v_pct) / 100, 2);
 end $$;
 
@@ -256,9 +277,11 @@ begin
   if auth.uid() is null then raise exception 'NO_AUTENTICADO'; end if;
   select address into v_addr from core.profiles where id = auth.uid();
   if v_addr is null or v_addr = '' then raise exception 'FALTA_DIRECCION'; end if;
+  delete from sales.cart_items c using catalog.products p
+    where c.user_id = auth.uid() and p.id = c.product_id and not p.active;
   if not exists (select 1 from sales.cart_items where user_id = auth.uid()) then
     raise exception 'CARRITO_VACIO'; end if;
-  v_pct  := sales.coupon_percent(p_coupon, auth.uid());
+  v_pct  := sales.coupon_percent(p_coupon, auth.uid(), true);
   v_code := nullif(upper(trim(coalesce(p_coupon, ''))), '');
   insert into sales.orders(user_id, shipping_address, coupon_code)
     values (auth.uid(), v_addr, v_code) returning id into v_order;

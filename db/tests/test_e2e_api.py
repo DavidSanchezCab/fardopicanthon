@@ -82,6 +82,22 @@ try:
     s, b = http("PATCH", f"/rest/v1/products?id=eq.{npid}", {"price": 5}, a, {"Prefer": "return=representation"}); check("12 admin cambia precio", s == 200 and b and float(b[0]["price"]) == 5, b)
     s, b = http("DELETE", f"/rest/v1/products?id=eq.{npid}", None, a, {"Prefer": "return=representation"}); check("12 admin borra producto", s == 200 and b, b)
     s, b = http("GET", "/rest/v1/audit_log?select=action,table_name", token=a); check("auditoria visible al admin", s == 200 and len(b) >= 3, b)
+
+    # --- punto 2: un usuario que reintenta un cupon ya usado NO debe frenar a otro que lo usa
+    import threading, time
+    def hammer():
+        for _ in range(2): http("POST", "/rest/v1/rpc/cart_total", {"p_coupon": "BIENVENIDO10"}, c)
+    th = [threading.Thread(target=hammer) for _ in range(4)]
+    [t.start() for t in th]; time.sleep(0.4)
+    t0 = time.time(); s, b = http("POST", "/rest/v1/rpc/cart_total", {"p_coupon": "BIENVENIDO10"}, a); dt = time.time() - t0
+    check("cupon: otro usuario NO se traba mientras otro martilla", s == 200 and dt < 0.9, (s, dt, b))
+    [t.join() for t in th]
+    # --- punto 1: borrar un producto YA VENDIDO (baja logica, conserva historial)
+    s, b = http("DELETE", f"/rest/v1/products?id=eq.{pid}", None, c, {"Prefer": "return=representation"}); check("cliente NO borra producto", s in (401, 403) or b == [], (s, b))
+    s, b = http("DELETE", f"/rest/v1/products?id=eq.{pid}", None, a, {"Prefer": "return=representation"}); check("10 admin borra producto YA VENDIDO", s == 200 and b and b[0]["id"] == pid, (s, b))
+    s, b = http("GET", f"/rest/v1/products?id=eq.{pid}", token=a); check("producto vendido sale del catalogo", s == 200 and b == [], b)
+    s, b = http("GET", f"/rest/v1/order_items?order_id=eq.{oid}&select=product_name,quantity", token=c); check("el pedido conserva el producto borrado", s == 200 and b and b[0]["product_name"], b)
+    s, b = http("POST", "/rest/v1/rpc/cart_set", {"p_product": pid, "p_quantity": 1}, c); check("no se puede agregar un producto dado de baja", s >= 400 and "PRODUCTO_INEXISTENTE" in msg(b), b)
     # subida de imagen: cliente NO, admin SI (jpg ok, html/svg no)
     def up(tok_, name, ctype, data=b"\xff\xd8\xff\xe0fake"):
         r = urllib.request.Request(f"{URL}/storage/v1/object/products/{name}", method="POST", data=data,
@@ -96,6 +112,7 @@ try:
     check("admin NO sube svg", up(a, str(uuid.uuid4()) + ".svg", "image/svg+xml", b"<svg onload=alert(1)>") >= 400)
     check("admin NO sube nombre no-uuid", up(a, "evil.jpg", "image/jpeg") >= 400)
 finally:
+    cn.execute("update catalog.products set active=true")
     cn.execute("delete from audit.log where actor in (%s,%s)", [ids["cli"], ids["adm"]])
     cn.execute("delete from storage.objects where bucket_id='products' and owner_id in (%s,%s)", [ids["cli"], ids["adm"]]) if False else None
     cn.execute("delete from catalog.reviews where user_id in (%s,%s)", [ids["cli"], ids["adm"]])

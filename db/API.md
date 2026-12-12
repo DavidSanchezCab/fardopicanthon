@@ -16,6 +16,10 @@ si se crea con `createClient(url, anonKey, { db: { schema: 'api' } })`.
 | `coupons` | solo admin | code, percent, expires_at, max_uses | admin (el `percent` no se edita: borrar y crear) |
 | `audit_log` | solo admin | id, at, actor, action, table_name, record_id, detail | solo lectura |
 
+**Borrar productos:** `.delete()` sobre `products` funciona siempre (solo admin). Si el producto ya tiene pedidos
+se da de baja (desaparece del catálogo y del carrito, pero los pedidos viejos lo siguen mostrando); si no, se borra de verdad.
+Si no es admin, `.delete().select()` devuelve 0 filas: tratarlo como "no se pudo".
+
 Búsqueda: `.from('products').select('*').ilike('name', '%texto%').range(0, 19)`. Paginar siempre con `.range()`.
 
 ## Funciones (`.rpc('nombre', {...})`)
