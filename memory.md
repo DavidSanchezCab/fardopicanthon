@@ -15,6 +15,11 @@ empezar y antes de pushear, commits chicos, y no tocar archivos de otro sin avis
   "pagada" únicamente por esa confirmación del lado del servidor (nunca por el cliente).
 - Totales, descuentos de cupón y precios se calculan en el servidor, no se confían al cliente.
 - RLS en todas las tablas; el rol admin se valida en servidor y en RLS.
+- **Lógica en la BDD con procedures/funciones.** Todo lo que pueda resolverse en la base se hace
+  ahí (funciones/procedures en Postgres, `SECURITY DEFINER` con `search_path` fijo y validando
+  `auth.uid()`), y la app solo las llama con `supabase.rpc(...)`. Ejemplo: el total del carrito,
+  el cupón y la creación de la orden se calculan en una función de la BDD, nunca en el cliente.
+  Se les quita `EXECUTE` a `public`/`anon` y se otorga solo a `authenticated` donde corresponda.
 
 ## Estado
 - Base Supabase creada y accesible, pero vacía (sin tablas, políticas, usuarios ni buckets).
